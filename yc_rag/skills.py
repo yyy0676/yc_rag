@@ -26,6 +26,15 @@ WINDOWS_RESERVED_NAMES = {
 }
 
 
+def skill_command(entry_path: Path) -> list[str]:
+    if not getattr(sys, "frozen", False):
+        return [sys.executable, str(entry_path)]
+    interpreter = str(os.environ.get("YC_RAG_PYTHON") or "").strip() or shutil.which("python")
+    if interpreter:
+        return [interpreter, str(entry_path)]
+    return [sys.executable, "--run-skill", str(entry_path)]
+
+
 class SkillExecutionError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -393,9 +402,10 @@ class SkillManager:
         environment["YC_RAG_ROOT"] = str(self.skills_dir.parent.resolve())
         environment["YC_RAG_SKILL_DIR"] = str(skill["directory"])
         payload = json.dumps({"input": str(input_text)}, ensure_ascii=False)
+        command = skill_command(entry_path)
         try:
             completed = subprocess.run(
-                [sys.executable, str(entry_path)],
+                command,
                 input=payload,
                 capture_output=True,
                 text=True,

@@ -539,7 +539,7 @@ python -m unittest discover -s tests -v
 本次交付前最终运行结果（Python 3.14.8，PowerShell 中执行；没有第三方测试依赖）：
 
 ```text
-Ran 110 tests in ~25s
+Ran 113 tests in ~25s
 OK (skipped=1)
 ```
 
@@ -558,6 +558,7 @@ python -m unittest discover -s tests -p "test_live_mdn.py" -v
 
 - `test_tokenizer.py`：CJK unigram / bigram、英文小写 / 词干化 / 标点切分、全角混合、查询停用词过滤、去重与 FTS 表达式。
 - `test_ranking_quality.py`：英文自然语言问句优先命中同名文档正文、查询词在每块都出现时仍按正文相关性排序、停用词不会把无关文档顶到第一。
+- `test_entry.py`：`--run-skill` 入口在正常 Python 进程下执行脚本型 Skill（stdin JSON → stdout），缺失脚本时返回 2；这是打包 exe 后脚本型 Skill 能正常工作的关键路径。
 - `test_chunker.py`：标题层级与返回父级、锚点 URL、长节块大小与重叠、无标题纯文本、代码 / 列表保留、空 section 不产出。
 - `test_ingest.py`：HTML 正文优先级（article > main > body）、噪声过滤、标题 / 锚点、列表 / 代码 / 表格；本地 HTTP 的 gzip HTML、重定向、纯文本、windows-1252 fallback、PDF 拒绝、坏 gzip、404；文本 / 文件校验；索引目录文件与 meta；导出导入往返、前缀 ZIP、ZIP slip / 坏包拒绝、向量保留；本地 mock 的混合检索。
 - `test_retrieval.py`：RRF、余弦 / 归一化、中文 / 英文关键词、跨索引融合、LIKE 兜底、停用 / 范围过滤；语义-only 余弦排序、关键词 + 语义双命中、模型不匹配只走关键词且不调用嵌入、维度不一致 warning、16 条分批、归一化向量文件。
@@ -590,7 +591,9 @@ python -m PyInstaller --onefile --name YC-RAG --paths . --add-data "yc_rag\web;y
 Copy-Item dist\YC-RAG.exe .\YC-RAG.exe -Force
 ```
 
-`yc_rag_entry.py` 就是给 PyInstaller 用的两行入口。打包后的 exe 以自身所在目录为项目根（`skills/`、`plugins/`、`data/` 都在它旁边），界面资源打进包内；脚本型 Skill 使用打包内置的 Python 运行时。
+`yc_rag_entry.py` 就是给 PyInstaller 用的两行入口。打包后的 exe 以自身所在目录为项目根（`skills/`、`plugins/`、`data/` 都在它旁边），界面资源打进包内。
+
+**exe 下脚本型 Skill 用哪个 Python？** 优先用环境变量 `YC_RAG_PYTHON` 指定的解释器，其次看 PATH 里的 `python`（所以 `pip install` 给系统 Python 装的 PDF / Word 解析库，Skill 能直接 import）；若系统没有 Python，才退回 exe 内置运行时（`--run-skill` 入口，只带标准库）。用 `run_yc_rag.bat` / `python -m yc_rag` 启动时，Skill 直接使用当前 Python。想强制让 exe 的 Skill 用某个环境，可先 `set YC_RAG_PYTHON=D:\path\to\python.exe` 再启动 exe。
 
 ## 11. 数据、备份与迁移
 

@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import runpy
 import sys
 import threading
 import webbrowser
@@ -27,6 +28,27 @@ def report_startup_failure(message: str) -> None:
             ctypes.windll.user32.MessageBoxW(None, f"YC-RAG 启动失败：{message}", "YC-RAG", 0x10)
         except Exception:
             pass
+
+
+def run_skill_entry(arguments: list[str]) -> int:
+    if len(arguments) != 2:
+        print("[YC-RAG] 用法：YC-RAG --run-skill <脚本路径>", file=sys.stderr)
+        return 2
+    script_path = Path(arguments[1]).resolve()
+    if not script_path.is_file():
+        print(f"[YC-RAG] 找不到技能脚本：{script_path}", file=sys.stderr)
+        return 2
+    sys.argv = [str(script_path)]
+    try:
+        runpy.run_path(str(script_path), run_name="__main__")
+    except SystemExit as exc:
+        if exc.code is None:
+            return 0
+        if isinstance(exc.code, int):
+            return exc.code
+        print(str(exc.code), file=sys.stderr)
+        return 1
+    return 0
 
 
 def _port(value: str) -> int:
@@ -58,6 +80,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["--run-skill"]:
+        return run_skill_entry(arguments)
     args = build_parser().parse_args(argv)
     logging.basicConfig(
         level=logging.INFO,
