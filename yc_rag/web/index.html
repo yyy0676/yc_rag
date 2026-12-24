@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>YC-RAG · 本地知识助手</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <path d="M12 11.5L20 21l8-9.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 21v8.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-opacity=".28" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">YC-RAG</div>
+          <div class="brand-sub">本地知识助手</div>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="主导航">
+        <button class="nav-item active" type="button" data-view="chat">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15a3 3 0 0 1-3 3H8l-4 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 9.5h7M8.5 13h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>对话</span>
+        </button>
+        <button class="nav-item" type="button" data-view="knowledge">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5ZM8 7.5h8M8 11h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>知识库</span>
+        </button>
+        <button class="nav-item" type="button" data-view="skills">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 14.1 9l5.9.3-4.6 3.7 1.6 5.7L12 15.6l-5 3.1 1.6-5.7L4 9.3 9.9 9 12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Skills</span>
+        </button>
+        <button class="nav-item" type="button" data-view="mcp">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 3v5M15 3v5M6.5 8h11v4.5a5.5 5.5 0 0 1-11 0V8ZM12 18v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>MCP</span>
+        </button>
+        <button class="nav-item" type="button" data-view="models">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="12" r="2" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="17" r="2" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>模型设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="side-status-card">
+        <div class="side-status-title"><span class="status-dot"></span> 本地服务运行中</div>
+        <div class="side-status-line"><span>对话模型</span><strong id="side-chat-model">加载中…</strong></div>
+        <div class="side-status-line"><span>嵌入模型</span><strong id="side-embedding-model">加载中…</strong></div>
+      </div>
+      <div class="sidebar-foot">数据仅保存在本机 · v1.0.0</div>
+    </aside>
+
+    <main class="main">
+      <section class="view view-chat active" id="view-chat" data-view-panel="chat" aria-label="对话">
+        <header class="page-head chat-head">
+          <div>
+            <p class="eyebrow">KNOWLEDGE CHAT</p>
+            <h1>对话</h1>
+            <p class="page-sub">基于你的知识库回答；输入 <code>/</code> 点名一个技能。</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="chat-clear-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l.8 12h8.4L17 7M10 11v5M14 11v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              清空对话
+            </button>
+          </div>
+        </header>
+
+        <div class="chat-shell">
+          <div class="chat-toolbar">
+            <div class="toolbar-left">
+              <button class="meta-chip" id="chat-model-chip" type="button" title="打开模型设置">
+                <span class="chip-dot" id="chat-model-dot"></span>
+                <span id="chat-model-chip-text">检查模型…</span>
+              </button>
+              <span class="meta-chip meta-chip-static">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 7v5c0 4.6 3.2 7.7 8 9 4.8-1.3 8-4.4 8-9V7l-8-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span id="chat-embedding-chip-text">向量：—</span>
+              </span>
+            </div>
+            <label class="scope-control">
+              <span>知识范围</span>
+              <select id="chat-scope" aria-label="知识库检索范围"></select>
+            </label>
+          </div>
+
+          <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+
+          <div class="composer-wrap">
+            <div id="slash-menu" class="slash-menu" role="listbox" aria-label="技能补全" hidden></div>
+            <div class="composer">
+              <textarea id="chat-input" rows="1" placeholder="输入问题，或输入 / 调用技能…" aria-label="输入消息"></textarea>
+              <button id="chat-send" class="send-btn" type="button" aria-label="发送消息">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 12 15-7-4.5 14-3-5.5L4 12Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m11.5 13.5 7.5-8.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+                <span id="chat-send-label">发送</span>
+              </button>
+            </div>
+            <div class="composer-meta">
+              <span>Enter 发送 · Shift+Enter 换行</span>
+              <span id="composer-status"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-knowledge" data-view-panel="knowledge" aria-label="知识库">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">KNOWLEDGE BASES</p>
+            <h1>知识库</h1>
+            <p class="page-sub">每份资料一个独立索引目录。可检索、停用、导出、迁移，也可整包带走。</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="kb-import-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              导入 ZIP
+            </button>
+            <button class="btn btn-primary" id="kb-add-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              添加知识
+            </button>
+          </div>
+        </header>
+
+        <div class="search-lab card">
+          <div class="search-lab-head">
+            <div>
+              <h2>检索测试</h2>
+              <p>不用提问，直接看看关键词与向量能不能找到你要的段落。</p>
+            </div>
+            <span class="search-lab-note">BM25 + 向量 · RRF 融合</span>
+          </div>
+          <form id="kb-search-form" class="search-form" autocomplete="off">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input id="kb-search-input" type="text" placeholder="输入关键词或一句自然语言问题…" aria-label="检索测试关键词">
+            </div>
+            <button class="btn btn-dark" id="kb-search-btn" type="submit">检索</button>
+          </form>
+          <div id="kb-search-results" class="search-results" hidden></div>
+        </div>
+
+        <div id="kb-list" class="kb-grid"></div>
+      </section>
+
+      <section class="view" id="view-skills" data-view-panel="skills" aria-label="Skills">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">SKILLS</p>
+            <h1>Skills</h1>
+            <p class="page-sub">像安装小插件一样扩展能力。用 <code>/技能名 内容</code> 点名调用，或让模型自主使用。</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-primary" id="skill-install-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v10M8 11l4 4 4-4M5 19h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              安装 ZIP
+            </button>
+          </div>
+        </header>
+        <div id="skill-errors"></div>
+        <div id="skills-list" class="skills-grid"></div>
+
+        <div class="guide-card card">
+          <details>
+            <summary>
+              <span class="guide-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 14.1 9l5.9.3-4.6 3.7 1.6 5.7L12 15.6l-5 3.1 1.6-5.7L4 9.3 9.9 9 12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+              <span><strong>如何编写自己的 Skill？</strong><small>脚本型可登录内部 wiki、解析 PDF / Word / Excel；提示词型只需一份 SKILL.md。</small></span>
+              <span class="guide-chevron">⌄</span>
+            </summary>
+            <div class="guide-body">
+              <div class="guide-columns">
+                <div>
+                  <h3>目录与 frontmatter</h3>
+                  <pre class="code-block">skills/&lt;目录名&gt;/SKILL.md
+skills/&lt;目录名&gt;/main.py   （可选）</pre>
+                  <pre class="code-block">---
+name: my_skill
+description: 这个技能做什么
+slash: /my_skill
+version: 1.0.0
+entry: main.py
+---
+
+这里写给模型的技能说明与步骤。</pre>
+                  <p>不写 <code>entry</code> 就是提示词型：<code>/my_skill 输入</code> 会把正文作为系统指令交给模型。写了 <code>entry</code> 就是脚本型，脚本必须是技能目录内的 <code>.py</code> 文件。</p>
+                </div>
+                <div>
+                  <h3>脚本契约</h3>
+                  <ul>
+                    <li>启动方式：<code>python main.py</code>，工作目录是技能根目录。</li>
+                    <li>标准输入：UTF-8 JSON <code>{"input": "用户输入"}</code>。</li>
+                    <li>标准输出：直接作为助手回答或模型工具结果；错误写 stderr，非零退出码会显示为可读错误。</li>
+                    <li>超时默认 60 秒；可用环境变量 <code>YC_RAG_SKILL_TIMEOUT</code> 调整。</li>
+                    <li>仅使用标准库也能做很多事；需要第三方库请自行安装到运行 Python 的环境。</li>
+                  </ul>
+                  <h3>两种调用方式</h3>
+                  <p>对话中输入 <code>/echo 你好</code> 点名执行；模型看到每个启用技能对应的工具（如 <code>skill_echo</code>），也会在合适时自主调用。</p>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="view" id="view-mcp" data-view-panel="mcp" aria-label="MCP 服务">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">MODEL CONTEXT PROTOCOL</p>
+            <h1>MCP 服务</h1>
+            <p class="page-sub">通过标准 stdio 接入外部工具服务。启用后，工具会以 <code>mcp__服务__工具</code> 的名字交给模型。</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="mcp-refresh-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 5v6h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              刷新状态
+            </button>
+            <button class="btn btn-primary" id="mcp-add-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              添加服务
+            </button>
+          </div>
+        </header>
+        <div id="mcp-list" class="mcp-list"></div>
+        <div class="guide-card card">
+          <details>
+            <summary>
+              <span class="guide-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 3v5M15 3v5M6.5 8h11v4.5a5.5 5.5 0 0 1-11 0V8ZM12 18v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span><strong>用示例服务试一试</strong><small>仓库自带 <code>examples/example_mcp_server.py</code>（不会默认启用），提供 echo 与 add 两个工具。</small></span>
+              <span class="guide-chevron">⌄</span>
+            </summary>
+            <div class="guide-body">
+              <div class="guide-columns">
+                <div>
+                  <h3>示例配置</h3>
+                  <pre class="code-block">名称：demo
+命令：python
+参数：examples/example_mcp_server.py
+环境变量：留空</pre>
+                  <p>点击“添加服务”里的“载入示例配置”可自动填入。参数每行一个；相对路径以 YC-RAG 根目录为基准，子进程也在这个目录启动。</p>
+                </div>
+                <div>
+                  <h3>V1 支持的 MCP 能力</h3>
+                  <ul>
+                    <li>协议：JSON-RPC 2.0 over stdio，逐行 JSON。</li>
+                    <li>握手：<code>initialize</code> → <code>notifications/initialized</code> → <code>tools/list</code>；支持分页游标。</li>
+                    <li>调用：<code>tools/call</code>，返回文本内容；远端报错会以可读信息展示。</li>
+                    <li>超时：连接 10 秒，工具调用 60 秒；stderr 会持续排空并保留末尾片段用于排错。</li>
+                    <li>V1 不实现 resources、prompts、sampling 等扩展。</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="view" id="view-models" data-view-panel="models" aria-label="模型设置">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">MODEL SETTINGS</p>
+            <h1>模型设置</h1>
+            <p class="page-sub">对话模型与嵌入模型分开配置、分开切换。兼容 OpenAI 协议的 <code>/chat/completions</code> 与 <code>/embeddings</code>。</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-primary" id="model-add-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              添加模型
+            </button>
+          </div>
+        </header>
+        <div class="info-banner">
+          <span class="info-banner-icon">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5M12 7.5v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <div><strong>Base URL 一般以 <code>/v1</code> 结尾</strong>，例如 <code>https://api.deepseek.com/v1</code> 或 <code>https://api.openai.com/v1</code>。对话模型必须填写 API Key；嵌入模型留空时索引仍可用关键词检索，之后随时可以补配。API Key 只保存在本机，返回给页面时只显示末 4 位。</div>
+        </div>
+        <div id="model-sections" class="model-sections"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <input type="file" id="kb-zip-input" accept=".zip,application/zip" hidden>
+  <input type="file" id="skill-zip-input" accept=".zip,application/zip" hidden>
+  <script src="/app.js" defer></script>
+</body>
+</html>
